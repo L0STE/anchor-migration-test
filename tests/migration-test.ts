@@ -8,71 +8,79 @@ describe("migration-test", () => {
   const provider = anchor.getProvider();
   const connection = provider.connection;
 
-  let account = anchor.web3.Keypair.generate();
 
-  it("Create account", async () => {
-    const tx = await program.methods
+  it("Just migrate", async () => {
+    let account = anchor.web3.Keypair.generate();
+
+    const createAccountIx = await program.methods
       .createAccount()
       .accountsStrict({
         payer: provider.wallet.publicKey,
         account: account.publicKey,
         systemProgram: anchor.web3.SystemProgram.programId,
       })
-      .signers([account])
-      .rpc();
-  });
+      .instruction();
 
-  it("Migrate account", async () => {
-    const tx = await program.methods
+    const migrateIx = await program.methods
       .migrate()
       .accountsStrict({
         payer: provider.wallet.publicKey,
         account: account.publicKey,
         systemProgram: anchor.web3.SystemProgram.programId,
-      }).rpc();
+      })
+      .instruction();
+
+    const tx = new anchor.web3.Transaction().add(createAccountIx, migrateIx);
+    await connection.sendTransaction(tx, [provider.wallet.payer, account]);
   });
 
-  it("Migrate account already migrated", async () => {
-    const tx = await program.methods
-      .migrate()
-      .accountsStrict({
-        payer: provider.wallet.publicKey,
-        account: account.publicKey,
-        systemProgram: anchor.web3.SystemProgram.programId,
-      }).rpc();
-  });
+  it("Migrate and read", async () => {
+    let account = anchor.web3.Keypair.generate();
 
-  it("Try to migrate account already migrated strict", async () => {
-    const tx = await program.methods
-      .migrateStrict()
-      .accountsStrict({
-        payer: provider.wallet.publicKey,
-        account: account.publicKey,
-        systemProgram: anchor.web3.SystemProgram.programId,
-      }).rpc();
-  });
-
-  let account2 = anchor.web3.Keypair.generate();
-
-  it("Create account2", async () => {
-    const tx = await program.methods
+    const createAccountIx = await program.methods
       .createAccount()
       .accountsStrict({
         payer: provider.wallet.publicKey,
-        account: account2.publicKey,
+        account: account.publicKey,
         systemProgram: anchor.web3.SystemProgram.programId,
       })
-      .signers([account2])
-      .rpc();
-  });
+      .instruction();
 
-  it("Migrate account strict", async () => {
-    const tx = await program.methods
-      .migrateStrict()
+    const migrateAndReadIx = await program.methods
+      .migrateAndRead()
       .accountsStrict({
         payer: provider.wallet.publicKey,
-        account: account2.publicKey,
+        account: account.publicKey,
         systemProgram: anchor.web3.SystemProgram.programId,
-      }).rpc();
+      })
+      .instruction();
+
+    const tx = new anchor.web3.Transaction().add(createAccountIx, migrateAndReadIx);
+    await connection.sendTransaction(tx, [provider.wallet.payer, account]);
+  });
+
+  it("Migrate and mutate", async () => {
+    let account = anchor.web3.Keypair.generate();
+
+    const createAccountIx = await program.methods
+      .createAccount()
+      .accountsStrict({
+        payer: provider.wallet.publicKey,
+        account: account.publicKey,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      })
+      .instruction();
+
+    const migrateAndMutateIx = await program.methods
+      .migrateAndMutate()
+      .accountsStrict({
+        payer: provider.wallet.publicKey,
+        account: account.publicKey,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      })
+      .instruction();
+
+    const tx = new anchor.web3.Transaction().add(createAccountIx, migrateAndMutateIx);
+    await connection.sendTransaction(tx, [provider.wallet.payer, account]);
   });
 });

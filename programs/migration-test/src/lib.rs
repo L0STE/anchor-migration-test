@@ -12,17 +12,24 @@ pub mod migration_test {
     }
 
     pub fn migrate(ctx: Context<Migrate>) -> Result<()> {
-        if !ctx.accounts.account.is_already_migrated() {
-            ctx.accounts.account.migrate(AccountV2 { data: ctx.accounts.account.data, new_field: 2 })?;
-        }
+        ctx.accounts.account.migrate(AccountV2 { data: ctx.accounts.account.data, new_field: 2 })
+    }
 
-        msg!("Account migrated: {:?}", ctx.accounts.account.as_new()?.new_field);
+    pub fn migrate_and_read(ctx: Context<Migrate>) -> Result<()> {
+        let migrated = ctx.accounts.account.into_inner(AccountV2 { data: ctx.accounts.account.data, new_field: 2 })?;
+
+        msg!("Account migrated: {:?}", migrated.new_field);
 
         Ok(())
     }
 
-    pub fn migrate_strict(ctx: Context<MigrateStrict>) -> Result<()> {
-        ctx.accounts.account.migrate(AccountV2 { data: ctx.accounts.account.data, new_field: 2 })?;
+    pub fn migrate_and_mutate(ctx: Context<Migrate>) -> Result<()> {
+        let migrated = ctx.accounts.account.into_inner_mut(AccountV2 { data: ctx.accounts.account.data, new_field: 2 })?;
+
+        migrated.new_field = 3;
+
+        msg!("Account mutated: {:?}", migrated.new_field);
+
         Ok(())
     }
 }
@@ -67,21 +74,5 @@ pub struct Migrate<'info> {
     pub account: Migration<'info, AccountV1, AccountV2>,
     pub system_program: Program<'info, System>,
 }
-
-#[derive(Accounts)]
-pub struct MigrateStrict<'info> {
-    #[account(mut)]
-    pub payer: Signer<'info>,
-    #[account(
-        mut,
-        realloc = 8 + AccountV2::INIT_SPACE,
-        realloc::payer = payer,
-        realloc::zero = true,
-        migrate = "strict"
-    )]
-    pub account: Migration<'info, AccountV1, AccountV2>,
-    pub system_program: Program<'info, System>,
-}
-
 
 
